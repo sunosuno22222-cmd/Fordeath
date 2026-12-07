@@ -163,7 +163,10 @@ export const EpicPortraitFinale: React.FC<EpicPortraitFinaleProps> = ({
     }
 
     fetch('/api/feedback')
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        const ct = res.headers.get('content-type') || '';
+        return res.ok && ct.includes('application/json') ? res.json() : null;
+      })
       .then((data: FeedbackStore | null) => {
         if (!active || !data) return;
         setStore(data);
@@ -206,7 +209,8 @@ export const EpicPortraitFinale: React.FC<EpicPortraitFinaleProps> = ({
         body: JSON.stringify({ emoji, previousEmoji }),
       });
 
-      if (res.ok) {
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
         const updated = (await res.json()) as FeedbackStore;
         setStore(updated);
         localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(updated));
@@ -250,7 +254,8 @@ export const EpicPortraitFinale: React.FC<EpicPortraitFinaleProps> = ({
         body: JSON.stringify({ text: trimmed }),
       });
 
-      if (res.ok) {
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
         const updated = (await res.json()) as FeedbackStore;
         setStore(updated);
         localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(updated));
