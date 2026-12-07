@@ -1,0 +1,6 @@
+{
+  "name": "ASCII Heart Romantic Base",
+  "description": "A romantic web base featuring the ASCII heart on a black screen.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
