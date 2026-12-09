@@ -1,5 +1,5 @@
 import React from 'react';
-import { LyricCue } from '../data/loveYouToDeathLyrics';
+import { LyricCue } from '../data/songLyrics';
 
 interface LyricsTranslationPanelProps {
   timeline: LyricCue[];
@@ -20,10 +20,10 @@ export const LyricsTranslationPanel: React.FC<LyricsTranslationPanelProps> = ({
   const nextCue = timeline[activeIdx + 1];
 
   const ptWords = activeCue.portuguese.split(/\s+/).filter(Boolean);
-  const lineDur = Math.max(0.4, activeCue.endSec - activeCue.startSec);
+  const lineDur = Math.max(0.35, activeCue.endSec - activeCue.startSec);
   const lineProgress = Math.max(
     0,
-    Math.min(1, (currentTime - activeCue.startSec) / Math.min(lineDur * 0.82, lineDur))
+    Math.min(1, (currentTime - activeCue.startSec) / Math.min(lineDur * 0.72, lineDur))
   );
   const revealedCount = Math.max(1, Math.ceil(lineProgress * ptWords.length));
 

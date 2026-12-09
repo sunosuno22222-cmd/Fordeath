@@ -1,141 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { SongSymbolKind } from '../data/loveYouToDeathLyrics';
+import { SongSymbolKind } from '../data/songLyrics';
 
 interface AsciiSongSymbolProps {
   symbol: SongSymbolKind;
 }
 
-const SYMBOL_FRAMES: Record<Exclude<SongSymbolKind, 'none' | 'guitar'>, { frames: string[][]; color: string }> = {
-  candles: {
-    color: '#f4c794',
-    frames: [
-      [
-        '      )        (        )      ',
-        '     ( )      ( )      ( )     ',
-        '     |||      |||      |||     ',
-        '    .---.    .---.    .---.    ',
-        '    |:::|    |:::|    |:::|    ',
-      ],
-      [
-        '     (        )        (       ',
-        '     ( )      ( )      ( )     ',
-        '     |||      |||      |||     ',
-        '    .---.    .---.    .---.    ',
-        '    |:::|    |:::|    |:::|    ',
-      ],
-    ],
-  },
-  droplet: {
-    color: '#d8e3ec',
-    frames: [
-      [
-        '              .:.              ',
-        '             .:::.             ',
-        '            .:=*+=.            ',
-        '             :===:             ',
-      ],
-      [
-        '               .               ',
-        '              .:.              ',
-        '             .:=*=.            ',
-        '              :*:              ',
-      ],
-    ],
-  },
-  sway: {
-    color: '#e5bcc7',
-    frames: [
-      [
-        '      ~   .   ~   .   ~        ',
-        '    ~   .   ~   .   ~   .      ',
-      ],
-      [
-        '        ~   .   ~   .   ~      ',
-        '      ~   .   ~   .   ~   .    ',
-      ],
-    ],
-  },
-  beast: {
-    color: '#d44c6a',
-    frames: [
-      [
-        '    /\\   *###*   /\\    ',
-        '   // \\ #@@@@@# / \\\\   ',
-        '  //   *@@@@@@@*   \\\\  ',
-      ],
-      [
-        '    /\\   *@@@*   /\\    ',
-        '   // \\ #@%%%@# / \\\\   ',
-        '  //   *%%@@@%%*   \\\\  ',
-      ],
-    ],
-  },
-  wine: {
-    color: '#cf3e5f',
-    frames: [
-      [
-        '          .-------.            ',
-        '          \\*%@@@%*/            ',
-        '           \\*%%#*/             ',
-        '             | |               ',
-        '            .===.              ',
-      ],
-      [
-        '          .-------.            ',
-        '          \\#@%%%@#/            ',
-        '           \\*#%%*/             ',
-        '             | |               ',
-        '            .===.              ',
-      ],
-    ],
-  },
-  cigarette: {
-    color: '#cbbdc2',
-    frames: [
-      [
-        '        )    (                 ',
-        '       (   )                   ',
-        '   [====|==============*       ',
-      ],
-      [
-        '         (    )                ',
-        '        )   (                  ',
-        '   [====|==============#       ',
-      ],
-    ],
-  },
-  praying: {
-    color: '#e6cad2',
-    frames: [
-      [
-        '             /\\                ',
-        '            /::\\               ',
-        '           /:==:\\              ',
-        '           \\::::/              ',
-      ],
-      [
-        '            * /\\ *             ',
-        '            /::\\               ',
-        '           /:++:\\              ',
-        '           \\::::/              ',
-      ],
-    ],
-  },
-  crown: {
-    color: '#e6c387',
-    frames: [
-      [
-        '        *   *   *              ',
-        '       /|\\ /|\\ /|\\             ',
-        '       [=========]             ',
-      ],
-      [
-        '        #   *   #              ',
-        '       /|\\ /|\\ /|\\             ',
-        '       [=========]             ',
-      ],
-    ],
-  },
+const SYMBOL_FRAMES: Record<
+  Exclude<SongSymbolKind, 'none' | 'guitar'>,
+  { frames: string[][]; color: string }
+> = {
   heart: {
     color: '#df5c7a',
     frames: [
@@ -152,6 +25,44 @@ const SYMBOL_FRAMES: Record<Exclude<SongSymbolKind, 'none' | 'guitar'>, { frames
         '       *#%@@@@@@@%#*           ',
         '        :*%@@@@@%*:            ',
         '           :*#*:               ',
+      ],
+    ],
+  },
+  brokenHeart: {
+    color: '#d95778',
+    frames: [
+      [
+        '      .:::.     .:::.          ',
+        '     :*#%@#\\   /#@%#*:         ',
+        '      :*%@@/   \\@@%*:          ',
+        '        :*%\\   /%*:            ',
+        '          :*\\ /#:              ',
+      ],
+      [
+        '     .:::.       .:::.         ',
+        '    :*#%@#\\     /#@%#*:        ',
+        '     :*%@@/     \\@@%*:         ',
+        '       :*%\\     /%*:           ',
+        '         :*\\   /#:             ',
+      ],
+    ],
+  },
+  spiral: {
+    color: '#d482a8',
+    frames: [
+      [
+        '          .-====-.             ',
+        '        ./  .--.  \\.           ',
+        '       /  ./ ** \\.  \\          ',
+        '       \\  *\\ __ /   /          ',
+        '        \\___.___.__/           ',
+      ],
+      [
+        '          .-++++-.             ',
+        '        ./  .==.  \\.           ',
+        '       /  ./ @@ \\.  \\          ',
+        '       \\  *\\ -- /   /          ',
+        '        \\___.___.__/           ',
       ],
     ],
   },
@@ -174,6 +85,112 @@ const SYMBOL_FRAMES: Record<Exclude<SongSymbolKind, 'none' | 'guitar'>, { frames
       ],
     ],
   },
+  dog: {
+    color: '#f2cad7',
+    frames: [
+      [
+        '         /\\_______/\\           ',
+        '        /  o     o  \\          ',
+        '       ( ==   ^   == )         ',
+        '        )   \\___/   (          ',
+        '       /    Dog      \\         ',
+      ],
+      [
+        '         /\\_______/\\           ',
+        '        /  *     *  \\          ',
+        '       ( ==   v   == )         ',
+        '        )   \\___/   (          ',
+        '       /    Dog      \\         ',
+      ],
+    ],
+  },
+  church: {
+    color: '#cbbdc2',
+    frames: [
+      [
+        '              +                ',
+        '             /|\\               ',
+        '            /:+:\\              ',
+        '           |::|::|             ',
+        '          [===|===]            ',
+      ],
+      [
+        '             *+*               ',
+        '             /|\\               ',
+        '            /:+:\\              ',
+        '           |::|::|             ',
+        '          [===|===]            ',
+      ],
+    ],
+  },
+  blood: {
+    color: '#cf3e5f',
+    frames: [
+      [
+        '              .:.              ',
+        '             .:::.             ',
+        '            .:*@*=.            ',
+        '            :%@@@%:            ',
+        '             :*@*:             ',
+      ],
+      [
+        '               .               ',
+        '              .:.              ',
+        '             .:#*:.            ',
+        '            .:%@%:.            ',
+        '              :*:              ',
+      ],
+    ],
+  },
+  sun: {
+    color: '#f4c794',
+    frames: [
+      [
+        '          \\   |   /            ',
+        '        --  .===.  --          ',
+        '           /#####\\             ',
+        '       ====*#####*====         ',
+      ],
+      [
+        '          *   |   *            ',
+        '        --  .+++.  --          ',
+        '           /@@@@@\\             ',
+        '       ====*@@@@@*====         ',
+      ],
+    ],
+  },
+  warning: {
+    color: '#e05675',
+    frames: [
+      [
+        '             /\\                ',
+        '            /!!\\               ',
+        '           / !! \\              ',
+        '          /__**__\\             ',
+      ],
+      [
+        '             /\\                ',
+        '            /##\\               ',
+        '           / ## \\              ',
+        '          /__!!__\\             ',
+      ],
+    ],
+  },
+  molecules: {
+    color: '#e5bcc7',
+    frames: [
+      [
+        '       (*)---(*)               ',
+        '         \\   / \\               ',
+        '          (*)---(*)            ',
+      ],
+      [
+        '       (#)---(*)               ',
+        '         \\   / \\               ',
+        '          (*)---(#)            ',
+      ],
+    ],
+  },
 };
 
 export const AsciiSongSymbol: React.FC<AsciiSongSymbolProps> = ({ symbol }) => {
@@ -183,7 +200,7 @@ export const AsciiSongSymbol: React.FC<AsciiSongSymbolProps> = ({ symbol }) => {
     if (symbol === 'none' || symbol === 'guitar') return;
     const id = window.setInterval(() => {
       setFrameIdx((i) => (i + 1) % 2);
-    }, 360);
+    }, 320);
     return () => window.clearInterval(id);
   }, [symbol]);
 

@@ -11,13 +11,13 @@ import { formatClock, LyricsTranslationPanel } from './components/LyricsTranslat
 import {
   evaluateSongChoreography,
   selectTimelineForDuration,
-} from './data/loveYouToDeathLyrics';
+} from './data/songLyrics';
 import { AudioSpectralTelemetry, AudioSyncEngine } from './utils/audioSyncEngine';
 
-const AUDIO_LOCAL_SRC = '/audio/love_you_to_death.mp3';
+const AUDIO_LOCAL_SRC = '/audio/rebzyyx_crazy.mp3';
 const AUDIO_GITHUB_FALLBACK_SRC =
-  'https://raw.githubusercontent.com/sunosuno22222-cmd/project-phoenix-reforged/main/Type_O_Negative_-_Love_You_To_Death_OFFICIAL_VIDEO.mp3';
-const DEFAULT_DURATION_SEC = 290.09;
+  'https://raw.githubusercontent.com/sunosuno22222-cmd/project-phoenix-reforged/main/Rebzyyx_-_I_m_so_crazy_for_youuu_3_(mp3.pm).mp3';
+const DEFAULT_DURATION_SEC = 110.16;
 
 export default function App() {
   const [audioSrc, setAudioSrc] = useState(AUDIO_LOCAL_SRC);
@@ -142,9 +142,9 @@ export default function App() {
             className="text-base sm:text-xl font-medium tracking-tight text-[#f4f1ea] truncate"
             style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
           >
-            Love You To Death
+            {"I'm so crazy for youuu </3"}
           </h1>
-          <span className="text-xs text-[#8f8186] shrink-0">Type O Negative</span>
+          <span className="text-xs text-[#8f8186] shrink-0">Dog</span>
         </div>
 
         <span className="text-xs text-[#8f8186] shrink-0">
