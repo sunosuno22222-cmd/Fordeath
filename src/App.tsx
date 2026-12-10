@@ -4,20 +4,56 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AsciiGuitar } from './components/AsciiGuitar';
 import { AsciiPortraitStage } from './components/AsciiPortraitStage';
 import { AsciiSongSymbol } from './components/AsciiSongSymbol';
 import { formatClock, LyricsTranslationPanel } from './components/LyricsTranslationPanel';
 import {
+  ComputedFrameChoreography,
   evaluateSongChoreography,
   selectTimelineForDuration,
-} from './data/songLyrics';
+} from './data/aishiteLyrics';
 import { AudioSpectralTelemetry, AudioSyncEngine } from './utils/audioSyncEngine';
+import { FacialExpression } from './utils/portraitEngine';
 
-const AUDIO_LOCAL_SRC = '/audio/rebzyyx_crazy.mp3';
+const AUDIO_LOCAL_SRC = '/audio/aishite.mp3';
 const AUDIO_GITHUB_FALLBACK_SRC =
-  'https://raw.githubusercontent.com/sunosuno22222-cmd/project-phoenix-reforged/main/Rebzyyx_-_I_m_so_crazy_for_youuu_3_(mp3.pm).mp3';
-const DEFAULT_DURATION_SEC = 110.16;
+  'https://raw.githubusercontent.com/sunosuno22222-cmd/prompt-craft-studio-464/main/aishite-aishite-aishite-kikuo-ai-siteai-siteai-site-male-cover-128-ytshorts.savetube.me.mp3';
+const DEFAULT_DURATION_SEC = 255.24;
+
+function getExpressionLabel(expression: FacialExpression, isPlaying: boolean): string {
+  if (!isPlaying) return 'Pronto';
+  switch (expression) {
+    case 'scream':
+      return 'Grito';
+    case 'crying':
+      return 'Choro';
+    case 'sentimental':
+      return 'Sentimental';
+    case 'desperate':
+      return 'Desespero';
+    case 'smiling':
+      return 'Sorriso';
+    case 'eyesClosed':
+      return 'Fechado';
+    default:
+      return 'Voz';
+  }
+}
+
+function getStageStatusText(
+  choreography: ComputedFrameChoreography,
+  isPlaying: boolean
+): string {
+  if (!isPlaying) return 'Pronto';
+  if (choreography.cue.mode === 'instrumental') return 'Instrumental';
+  if (choreography.showEchoPortrait) return 'Valsa · Eco';
+  if (choreography.voiceRegister === 'high') return 'Outra Voz · Aguda';
+  if (choreography.voiceRegister === 'deep') return 'Outra Voz · Grave';
+  if (choreography.isSingingNow) {
+    return getExpressionLabel(choreography.expression, true);
+  }
+  return 'Pausa';
+}
 
 export default function App() {
   const [audioSrc, setAudioSrc] = useState(AUDIO_LOCAL_SRC);
@@ -33,28 +69,42 @@ export default function App() {
     hasLiveAudioAnalysis: false,
     bassEnergy: 0,
     vocalEnergy: 0,
+    instantVocalEnergy: 0,
     guitarEnergy: 0,
     isGuitarDominant: false,
     overallLevel: 0,
+    screamStrain: 0,
+    liveAltVoice: 'normal',
+    liveDualScream: false,
+    outputLatencySec: 0.045,
   });
 
-  // Master 30fps playback & live Web Audio FFT loop
+  // 20fps React UI loop for lyrics/clock/status while AsciiPortraitStage renders directly off audioEl.currentTime
   useEffect(() => {
     let rafId = 0;
-    let lastDraw = 0;
+    let lastUiSync = 0;
 
     const tick = (now: number) => {
-      if (now - lastDraw >= 32) {
-        lastDraw = now;
+      if (now - lastUiSync >= 48) {
+        lastUiSync = now;
         const el = audioElRef.current;
         if (el) {
-          setCurrentTime(el.currentTime);
+          const playing = !el.paused && !el.ended;
+          setIsPlaying(playing);
           if (Number.isFinite(el.duration) && el.duration > 10) {
             setDuration(el.duration);
           }
-          if (syncEngineRef.current && !el.paused) {
-            setTelemetry(syncEngineRef.current.sample());
+
+          let nextTelemetry: AudioSpectralTelemetry | undefined;
+          if (syncEngineRef.current && playing) {
+            nextTelemetry = syncEngineRef.current.sample();
+            setTelemetry(nextTelemetry);
           }
+
+          const lookahead = playing
+            ? (nextTelemetry?.outputLatencySec ?? 0.045)
+            : 0;
+          setCurrentTime(el.currentTime + lookahead);
         }
       }
       rafId = requestAnimationFrame(tick);
@@ -114,9 +164,7 @@ export default function App() {
     [currentTime, duration, isPlaying, telemetry]
   );
 
-  const guitarEnergy = telemetry.hasLiveAudioAnalysis
-    ? Math.max(choreography.intensity, telemetry.guitarEnergy * 1.45)
-    : choreography.intensity;
+  const statusText = getStageStatusText(choreography, isPlaying);
 
   return (
     <main className="h-[100dvh] w-full overflow-hidden bg-black text-[#f4f1ea] flex flex-col justify-between px-4 py-3 sm:px-8 sm:py-5">
@@ -124,7 +172,7 @@ export default function App() {
         ref={audioElRef}
         src={audioSrc}
         crossOrigin="anonymous"
-        preload="metadata"
+        preload="auto"
         onLoadedMetadata={(e) => {
           const d = e.currentTarget.duration;
           if (Number.isFinite(d) && d > 10) setDuration(d);
@@ -142,50 +190,34 @@ export default function App() {
             className="text-base sm:text-xl font-medium tracking-tight text-[#f4f1ea] truncate"
             style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
           >
-            {"I'm so crazy for youuu </3"}
+            愛して 愛して 愛して
           </h1>
-          <span className="text-xs text-[#8f8186] shrink-0">Dog</span>
+          <span className="text-xs text-[#8f8186] shrink-0">Ado</span>
         </div>
 
-        <span className="text-xs text-[#8f8186] shrink-0">
-          {choreography.isGuitarMoment
-            ? 'Guitarra'
-            : choreography.isSingingNow
-              ? 'Voz'
-              : isPlaying
-                ? 'Pausa'
-                : 'Pronto'}
-        </span>
+        <span className="text-xs text-[#8f8186] shrink-0">{statusText}</span>
       </header>
 
-      {/* Main 0-scroll stage: Portrait + Full Guitar/Symbol + Live Part-by-Part Portuguese Translation */}
+      {/* Main 0-scroll stage: Expressive Portrait + Blurred Upper Echo + Thematic Symbol + Live Portuguese Translation */}
       <div className="flex-1 min-h-0 w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[1.08fr_0.92fr] gap-3 lg:gap-10 items-center py-2">
-        {/* Visual Stage (Portrait + Full Braille Guitar or Verse Symbol) */}
         <section className="flex flex-col items-center justify-center min-h-0">
           <div className="flex flex-col items-center justify-center gap-2 sm:gap-4 w-full">
             <AsciiPortraitStage
-              viseme={choreography.viseme}
-              expression={choreography.expression}
-              emotionWarmth={choreography.warmth}
-              intenseGlow={choreography.intensity}
-              tiltDeg={choreography.tiltDeg}
-              bobY={choreography.bobY}
+              audioElRef={audioElRef}
+              syncEngineRef={syncEngineRef}
+              duration={duration}
+              isPlaying={isPlaying}
+              fallbackChoreography={choreography}
             />
 
-            {/* Full Braille Electric Guitar OR verse symbol without cropping */}
-            {(choreography.isGuitarMoment || choreography.symbol !== 'none') && (
+            {choreography.symbol !== 'none' && (
               <div className="flex items-center justify-center shrink-0">
-                {choreography.isGuitarMoment ? (
-                  <AsciiGuitar active={isPlaying || currentTime > 0} energy={guitarEnergy} />
-                ) : (
-                  <AsciiSongSymbol symbol={choreography.symbol} />
-                )}
+                <AsciiSongSymbol symbol={choreography.symbol} />
               </div>
             )}
           </div>
         </section>
 
-        {/* Live Part-by-Part Translation (0 scroll) */}
         <section className="flex flex-col justify-center min-h-0 px-1 sm:px-2">
           <LyricsTranslationPanel
             timeline={timeline}

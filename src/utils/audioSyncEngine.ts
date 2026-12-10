@@ -1,25 +1,37 @@
+export type LiveAltVoice = 'normal' | 'high' | 'deep';
+
 export interface AudioSpectralTelemetry {
   hasLiveAudioAnalysis: boolean;
   bassEnergy: number;
   vocalEnergy: number;
+  instantVocalEnergy: number;
   guitarEnergy: number;
   isGuitarDominant: boolean;
   overallLevel: number;
+  screamStrain: number;
+  liveAltVoice: LiveAltVoice;
+  liveDualScream: boolean;
+  outputLatencySec: number;
 }
 
 const EMPTY_TELEMETRY: AudioSpectralTelemetry = {
   hasLiveAudioAnalysis: false,
   bassEnergy: 0,
   vocalEnergy: 0,
+  instantVocalEnergy: 0,
   guitarEnergy: 0,
   isGuitarDominant: false,
   overallLevel: 0,
+  screamStrain: 0,
+  liveAltVoice: 'normal',
+  liveDualScream: false,
+  outputLatencySec: 0.045,
 };
 
 /**
- * Real-time Web Audio FFT analyzer that separates Peter Steele's deep baritone vocal cadence
- * (~105-320 Hz fundamental + 750-1900 Hz formants) from distorted electric guitar harmonics
- * (~380-3600 Hz sustained energy) when an audio file (.mp3/.aac/.wav) is loaded.
+ * Low-latency Web Audio FFT analyzer calibrated for Ado / Kikuo's "Aishite Aishite Aishite"
+ * (male cover): separates chest voice (125-340 Hz), mid vocal formants (350-1150 Hz),
+ * high/falsetto alternate voice & screams (1150-2800 Hz), and vocal harshness (2300-4100 Hz).
  */
 export class AudioSyncEngine {
   private ctx: AudioContext | null = null;
@@ -27,9 +39,11 @@ export class AudioSyncEngine {
   private sourceNode: MediaElementAudioSourceNode | null = null;
   private freqBins: Uint8Array<ArrayBuffer> | null = null;
   private prevVocalEnergy = 0;
-  private smoothGuitar = 0;
   private smoothVocal = 0;
   private smoothBass = 0;
+  private smoothStrain = 0;
+  private lastSampleMs = -100;
+  private lastTelemetry: AudioSpectralTelemetry = EMPTY_TELEMETRY;
 
   public attachAudioElement(audioEl: HTMLAudioElement): boolean {
     if (this.sourceNode) {
@@ -44,8 +58,8 @@ export class AudioSyncEngine {
     try {
       this.ctx = new AudioCtx();
       this.analyser = this.ctx.createAnalyser();
-      this.analyser.fftSize = 2048;
-      this.analyser.smoothingTimeConstant = 0.72;
+      this.analyser.fftSize = 1024;
+      this.analyser.smoothingTimeConstant = 0.3;
 
       this.sourceNode = this.ctx.createMediaElementSource(audioEl);
       this.sourceNode.connect(this.analyser);
@@ -68,10 +82,26 @@ export class AudioSyncEngine {
     }
   }
 
+  public getOutputLatencySec(): number {
+    if (!this.ctx) return 0.045;
+    const rawLatency =
+      (this.ctx as AudioContext & { outputLatency?: number }).outputLatency ??
+      this.ctx.baseLatency ??
+      0.045;
+    if (!Number.isFinite(rawLatency) || rawLatency <= 0) return 0.045;
+    return Math.max(0.02, Math.min(0.12, rawLatency + 0.018));
+  }
+
   public sample(): AudioSpectralTelemetry {
     if (!this.analyser || !this.freqBins || !this.ctx) {
       return EMPTY_TELEMETRY;
     }
+
+    const now = performance.now();
+    if (now - this.lastSampleMs < 22) {
+      return this.lastTelemetry;
+    }
+    this.lastSampleMs = now;
 
     this.analyser.getByteFrequencyData(this.freqBins);
     const nyquist = this.ctx.sampleRate / 2;
@@ -88,35 +118,61 @@ export class AudioSyncEngine {
       return sum / ((end - start + 1) * 255);
     };
 
-    const bass = bandAvg(42, 120);
-    const baritoneFundamental = bandAvg(115, 310);
-    const guitarCrunch = bandAvg(380, 1450);
-    const vocalFormant = bandAvg(900, 2100);
-    const guitarHarmonics = bandAvg(1600, 3800);
+    const bass = bandAvg(45, 120);
+    const lowChest = bandAvg(125, 340);
+    const midFormant = bandAvg(350, 1150);
+    const highBelt = bandAvg(1150, 2800);
+    const harshScream = bandAvg(2300, 4100);
 
-    // Syllable modulation favors transient vocal syllable drops/rises over steady guitar wall
-    const rawVocal = baritoneFundamental * 0.55 + vocalFormant * 0.45;
-    const rawGuitar = guitarCrunch * 0.55 + guitarHarmonics * 0.45;
+    const instantVocal = Math.min(
+      1,
+      lowChest * 0.32 + midFormant * 0.44 + highBelt * 0.36
+    );
+    const vocalTransient = Math.max(0, instantVocal - this.prevVocalEnergy);
+    this.prevVocalEnergy = instantVocal;
 
-    this.smoothBass = this.smoothBass * 0.65 + bass * 0.35;
-    this.smoothVocal = this.smoothVocal * 0.55 + rawVocal * 0.45;
-    this.smoothGuitar = this.smoothGuitar * 0.68 + rawGuitar * 0.32;
+    this.smoothBass = this.smoothBass * 0.45 + bass * 0.55;
+    this.smoothVocal =
+      instantVocal > this.smoothVocal
+        ? this.smoothVocal * 0.25 + instantVocal * 0.75
+        : this.smoothVocal * 0.55 + instantVocal * 0.45;
 
-    const vocalTransient = Math.abs(rawVocal - this.prevVocalEnergy);
-    this.prevVocalEnergy = rawVocal;
+    const rawStrain = Math.max(
+      0,
+      Math.min(
+        1,
+        (highBelt - 0.16) * 2.2 + (harshScream - 0.09) * 3.1 + vocalTransient * 0.65
+      )
+    );
+    this.smoothStrain =
+      rawStrain > this.smoothStrain
+        ? this.smoothStrain * 0.35 + rawStrain * 0.65
+        : this.smoothStrain * 0.72 + rawStrain * 0.28;
 
-    const effectiveVocal = Math.min(1, this.smoothVocal * 1.1 + vocalTransient * 1.4);
-    const isGuitarDominant =
-      this.smoothGuitar > 0.19 &&
-      (this.smoothGuitar > effectiveVocal * 1.18 || guitarHarmonics > vocalFormant * 1.12);
+    let liveAltVoice: LiveAltVoice = 'normal';
+    if (highBelt > 0.26 && highBelt > lowChest * 1.12 && midFormant > 0.14) {
+      liveAltVoice = 'high';
+    } else if (lowChest > 0.38 && highBelt < 0.19) {
+      liveAltVoice = 'deep';
+    }
 
-    return {
+    const liveDualScream =
+      lowChest > 0.26 && highBelt > 0.28 && harshScream > 0.13;
+
+    this.lastTelemetry = {
       hasLiveAudioAnalysis: true,
       bassEnergy: this.smoothBass,
-      vocalEnergy: effectiveVocal,
-      guitarEnergy: this.smoothGuitar,
-      isGuitarDominant,
-      overallLevel: (this.smoothBass + this.smoothVocal + this.smoothGuitar) / 3,
+      vocalEnergy: Math.min(1, this.smoothVocal + vocalTransient * 0.5),
+      instantVocalEnergy: instantVocal,
+      guitarEnergy: midFormant * 0.5 + highBelt * 0.5,
+      isGuitarDominant: false,
+      overallLevel: (this.smoothBass + this.smoothVocal + highBelt) / 3,
+      screamStrain: this.smoothStrain,
+      liveAltVoice,
+      liveDualScream,
+      outputLatencySec: this.getOutputLatencySec(),
     };
+
+    return this.lastTelemetry;
   }
 }

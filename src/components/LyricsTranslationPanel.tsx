@@ -1,5 +1,5 @@
 import React from 'react';
-import { LyricCue } from '../data/songLyrics';
+import { LyricCue } from '../data/aishiteLyrics';
 
 interface LyricsTranslationPanelProps {
   timeline: LyricCue[];
@@ -27,19 +27,25 @@ export const LyricsTranslationPanel: React.FC<LyricsTranslationPanelProps> = ({
   );
   const revealedCount = Math.max(1, Math.ceil(lineProgress * ptWords.length));
 
+  const echoWords = activeCue.echoLyric
+    ? activeCue.echoLyric.portuguese.split(/\s+/).filter(Boolean)
+    : [];
+  const echoRevealedCount =
+    echoWords.length > 0 ? Math.max(1, Math.ceil(lineProgress * echoWords.length)) : 0;
+
   return (
     <section
       className="flex flex-col justify-center w-full select-none"
       aria-label="Tradução sincronizada em português"
     >
       <p className="text-[11px] sm:text-xs tracking-[0.16em] uppercase text-[#968389]">
-        {activeCue.mode === 'guitar' ? 'Instrumento · Guitarra' : 'Tradução em português'}
+        {activeCue.mode === 'instrumental' ? 'Instrumental · Valsa' : 'Tradução em português'}
       </p>
 
       {/* Part-by-part progressive Portuguese lyric reveal */}
       <h2
         key={activeCue.id}
-        className="mt-2 font-serif text-[clamp(1.3rem,3.1vw,2.2rem)] leading-[1.28] text-[#f4f1ea]"
+        className="mt-2 font-serif text-[clamp(1.25rem,2.95vw,2.15rem)] leading-[1.28] text-[#f4f1ea]"
         style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", textWrap: 'balance' }}
       >
         {ptWords.map((word, idx) => {
@@ -56,13 +62,45 @@ export const LyricsTranslationPanel: React.FC<LyricsTranslationPanelProps> = ({
         })}
       </h2>
 
-      <p className="mt-2 text-xs sm:text-sm text-[#9c8c92] leading-snug">
-        {activeCue.english}
+      <p className="mt-2.5 text-sm sm:text-base text-[#d5c6cb] leading-snug">
+        {activeCue.japanese}
+      </p>
+      <p className="mt-0.5 text-xs sm:text-sm text-[#8d7d83] leading-snug italic">
+        {activeCue.romaji}
       </p>
 
-      {nextCue && nextCue.mode === 'vocals' && (
+      {/* Smaller echoing lyric below (e.g., during final waltz aishite echo & continuing voice) */}
+      {activeCue.echoLyric && (
+        <div className="mt-3 pt-2.5 border-t border-white/10">
+          <p
+            className="font-serif text-sm sm:text-base text-[#e6dce0] leading-snug"
+            style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+          >
+            {echoWords.map((word, idx) => {
+              const isLit = idx < echoRevealedCount;
+              return (
+                <span
+                  key={`${activeCue.id}-echo-${idx}`}
+                  className="inline-block mr-[0.24em] transition-opacity duration-200"
+                  style={{ opacity: isLit ? 0.95 : 0.25 }}
+                >
+                  {word}
+                </span>
+              );
+            })}
+          </p>
+          <p className="mt-1 text-xs text-[#b8a6ad] leading-snug">
+            {activeCue.echoLyric.japanese}
+          </p>
+          <p className="text-[11px] text-[#7f7076] leading-snug italic">
+            {activeCue.echoLyric.romaji}
+          </p>
+        </div>
+      )}
+
+      {nextCue && nextCue.mode === 'vocals' && !activeCue.echoLyric && (
         <p className="mt-4 pt-3 border-t border-white/10 text-xs text-[#64595d] truncate">
-          A seguir: {nextCue.portuguese}
+          A seguir: {nextCue.echoLyric ? nextCue.echoLyric.portuguese : nextCue.portuguese}
         </p>
       )}
     </section>
